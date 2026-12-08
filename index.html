@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-48j5xkgfXxoVG0GG9MTwGjUTo7j38jww/3sv2Kyakb8=' 'sha256-Go/BJWTWKozvD2Ih7KAG6hzM5kPoYimJwjv4qKFFqUQ='; style-src 'unsafe-inline'; img-src blob: data:; media-src blob: data:; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; font-src 'none'">
+<!-- SPDX-License-Identifier: MIT
+MIT License
+
+Copyright (c) 2026 Zus228
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+
+<title>Локальный аудиомикшер</title>
+<style>
+:root{color-scheme:dark;--bg:#141a19;--card:#1d2522;--deep:#151d19;--ink:#f6faf4;--dim:#b5c5b9;--line:#45564a;--lime:#d4fc97;--bad:#ffc2ac;font:16px/1.53 system-ui,sans-serif}
+*,*:before,*:after{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 92% -12%,#35482c 0%,transparent 42%),var(--bg)}
+main{max-width:980px;margin:auto;padding:clamp(22px,6vw,64px) clamp(15px,4.4vw,36px)}
+.mast{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:20px;border-bottom:1px solid var(--line);font-size:.77rem;letter-spacing:.13em;color:var(--dim)}
+.dot{display:inline-block;width:.62rem;height:.62rem;border-radius:100%;margin-right:8px;background:var(--lime)}
+.hero{padding:27px 0 29px}.hero h1{font-size:clamp(35px,6.2vw,68px);line-height:1.04;letter-spacing:-.043em;margin:9px 0 12px}.hero p{margin:0;color:var(--dim);max-width:52ch}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:13px}.card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(13px,3vw,24px)}
+h2{font-size:1.12rem;margin:0 0 12px}.number{font:500 .78rem ui-monospace,monospace;color:var(--lime);margin-right:8px}.hint{font-size:.88rem;color:var(--dim);margin:.6rem 0}
+input,select,button,a.download{font:inherit}button,select,input[type="number"],input[type="file"]::file-selector-button,a.download{border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:var(--deep);color:var(--ink)}
+button:not(:disabled),select,input[type="range"],input[type="file"],a.download{cursor:pointer}button:disabled,select:disabled,input:disabled{opacity:.55}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+a.download,.primary{background:var(--lime);color:#18270b;font-weight:650;text-decoration:none}
+#files{max-width:100%;margin:0 0 8px}#files::file-selector-button{margin-right:8px}
+ol{list-style-type:decimal-leading-zero;padding-left:34px;margin-bottom:0}li{margin:7px 0}li::marker{font:500 .72rem ui-monospace,monospace;color:var(--lime)}
+.track{display:flex;gap:7px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:7px}.meta{min-width:0;overflow-wrap:anywhere}.len{display:block;color:var(--dim);font-size:.76rem}.actions{display:flex;gap:3px;flex-shrink:0}.actions button{padding:5px 7px;line-height:1}
+.fields{display:grid;gap:7px}label.field{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.92rem}input[type=number]{width:89px}select{max-width:56%}
+.transport{margin-top:13px}.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.time{font-variant-numeric:tabular-nums;color:var(--dim);font-size:.84rem;margin-left:auto}
+input[type=range],progress{width:100%;accent-color:var(--lime)}input[type=range]{margin:14px 0 3px}progress{height:12px;margin:12px 0 0}
+#feedback{min-height:1.6em;margin:.55em 0 0;font-size:.87rem;color:var(--dim)}#feedback[data-error=true]{color:var(--bad)}footer{margin-top:20px;color:var(--dim);font-size:.8rem} [hidden]{display:none!important}
+@media(max-width:660px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<header class="mast"><span><span class="dot" aria-hidden="true"></span>АУДИО / ЛОКАЛЬНО</span><span>БЕЗ СЕТИ</span></header>
+<section class="hero"><h1>Локальный<br>аудиомикшер</h1><p>Соберите несколько треков в одну дорожку. Прослушайте переходы и сохраните микс в WAV. Аудио остаётся в браузере.</p></section>
+<div class="grid">
+  <section class="card"><h2><span class="number">01</span>Треки</h2>
+  <input id="files" type="file" aria-label="Добавить аудиофайлы" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg,.aiff,.aac" multiple>
+  <p id="empty" class="hint">Добавьте локальные файлы. Стрелками можно менять порядок.</p>
+  <ol id="tracks" aria-label="Порядок треков"></ol></section>
+  <section class="card"><h2><span class="number">02</span>Переходы</h2>
+  <div class="fields">
+    <label class="field" for="fade">Сведение, секунд <input id="fade" type="number" min="0" max="12" step=".1" value="2" inputmode="decimal"></label>
+    <label class="field" for="mode">Длительность <select id="mode"><option value="once">Список один раз</option><option value="repeat">Повтор до заданного времени</option></select></label>
+    <label class="field" id="repeat-field" for="minutes" hidden>Длина микса, минут <input id="minutes" type="number" min=".25" max="30" step=".25" value="10" inputmode="decimal"></label>
+  </div>
+  <p class="hint">Сведение ограничено половиной более короткого из соседних треков. Микс не длиннее 30 минут.</p></section>
+</div>
+<section class="card transport"><h2><span class="number">03</span>Прослушивание и экспорт</h2>
+  <div class="bar"><button id="play" type="button" class="primary" disabled>Слушать</button><button id="stop" type="button" disabled>С начала</button><span class="time" id="time">0:00 / 0:00</span></div>
+  <input id="seek" type="range" min="0" max="0" step=".01" value="0" aria-label="Позиция в миксе" disabled>
+  <div class="bar"><button id="export" type="button" disabled>Подготовить WAV</button><button id="cancel" type="button" hidden>Отменить экспорт</button><a id="download" class="download" download="audio-mix.wav" hidden>Скачать WAV</a></div>
+  <progress id="progress" max="1" value="0" aria-label="Подготовка WAV" hidden></progress>
+  <p id="feedback" role="status" aria-live="polite"></p>
+</section>
+<footer>Независимая веб-версия · WAV PCM 16 бит, стерео · Нет встроенной музыки или кодеков</footer>
+</main>
+<script id="mix-core">
+'use strict';
+const Mixer = (() => {
+  const overlap = (left,right,wanted) => Math.min(wanted,Math.floor(left/2),Math.floor(right/2));
+  function timeline(lengths,cross,maxFrames,repeat=false) {
+    if (!Array.isArray(lengths) || !lengths.length || !lengths.every(v => Number.isSafeInteger(v) && v>0) ||
+        !Number.isSafeInteger(cross) || cross<0 || !Number.isSafeInteger(maxFrames) || maxFrames<1) {
+      throw new RangeError('Недопустимые параметры микса.');
+    }
+    const clips=[];
+    for (let i=0;;i++) {
+      if (!repeat && i>=lengths.length) break;
+      const index=i%lengths.length;
+      const frames=lengths[index];
+      const prev=clips.at(-1);
+      const fadeIn=prev ? overlap(lengths[prev.index],frames,cross) : 0;
+      const start=prev ? prev.end-fadeIn : 0;
+      if (start>=maxFrames) break;
+      if (prev) prev.fadeOut=fadeIn;
+      const end=Math.min(start+frames,maxFrames);
+      clips.push({index,start,end,fadeIn,fadeOut:0});
+      if (end===maxFrames) break;
+    }
+    return {clips,frames:clips.at(-1).end};
+  }
+  function weight(c,frame) {
+    const rel=frame-c.start;
+    if (rel<c.fadeIn) return rel/c.fadeIn;
+    if (c.fadeOut && frame>=c.end-c.fadeOut) return (c.end-frame)/c.fadeOut;
+    return 1;
+  }
+  function edge(frame,total,ramp) {
+    if (!ramp) return 1;
+    return Math.max(0,Math.min(1,frame/ramp,(total-1-frame)/ramp));
+  }
+  function wavHeader(frames,rate) {
+    const bytes=frames*4;
+    if (!Number.isSafeInteger(frames) || frames<1 || bytes>0xffffffff-36 ||
+        !Number.isSafeInteger(rate) || rate<1 || rate>0x3fffffff) throw new RangeError('Недопустимый размер WAV.');
+    const header=new ArrayBuffer(44), view=new DataView(header);
+    function tag(at,str){for(let i=0;i<str.length;i++)view.setUint8(at+i,str.charCodeAt(i));}
+    tag(0,'RIFF'); view.setUint32(4,36+bytes,true); tag(8,'WAVE'); tag(12,'fmt ');
+    view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,2,true);
+    view.setUint32(24,rate,true); view.setUint32(28,rate*4,true); view.setUint16(32,4,true);
+    view.setUint16(34,16,true); tag(36,'data'); view.setUint32(40,bytes,true);
+    return header;
+  }
+  function toPCM(sample) {
+    if (!Number.isFinite(sample)) return 0;
+    const clipped=Math.max(-1,Math.min(1,sample));
+    return Math.round(clipped*(clipped<0 ? 32768 : 32767));
+  }
+  function renderer(tracks,plan,rate) {
+    const ramp=Math.min(Math.round(rate*.025),Math.floor(plan.frames/2));
+    return (start,count) => {
+      if (start<0 || count<1 || start+count>plan.frames) throw new RangeError('Часть вне микса.');
+      const bytes=new ArrayBuffer(count*4), view=new DataView(bytes);
+      const clips=plan.clips;
+      let first=0, stop=0;
+      while (first<clips.length && clips[first].end<=start) first++;
+      stop=first;
+      for(let pos=0;pos<count;pos++){
+        const frame=start+pos;
+        while (first<clips.length && clips[first].end<=frame) first++;
+        while (stop<clips.length && clips[stop].start<=frame) stop++;
+        let l=0,r=0;
+        for(let i=first;i<stop;i++){
+          const c=clips[i], t=tracks[c.index], offset=frame-c.start, gain=weight(c,frame);
+          l+=t.left[offset]*gain;
+          r+=t.right[offset]*gain;
+        }
+        const fade=edge(frame,plan.frames,ramp);
+        view.setInt16(pos*4,toPCM(l*fade),true);
+        view.setInt16(pos*4+2,toPCM(r*fade),true);
+      }
+      return bytes;
+    };
+  }
+  return {timeline,weight,edge,wavHeader,toPCM,renderer};
+})();
+</script>
+<script>
+'use strict';
+(() => {
+  const $=id=>document.getElementById(id);
+  const items=[];
+  const controls=['files','fade','mode','minutes'];
+  const state={context:null, plan:null, play:null, playPending:false, position:0, loading:false, cancel:null, url:null, rev:0};
+  const cap=30*60, memCap=320*1024*1024, fileCap=100*1024*1024;
+  const time=seconds=>{
+    const n=Math.max(0,Math.floor(seconds+.00001));
+    return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+  };
+  function status(message,error=false){
+    $('feedback').textContent=message;
+    $('feedback').dataset.error=String(error);
+  }
+  function ensureContext(){
+    if (state.context) return state.context;
+    const Constructor=window.AudioContext||window.webkitAudioContext;
+    if(!Constructor)throw new Error('В этом браузере нет Web Audio. Откройте файл в современном настольном браузере.');
+    try{state.context=new Constructor({sampleRate:44100});}
+    catch{state.context=new Constructor();}
+    return state.context;
+  }
+  function numeric(id,initial,min,max){
+    const value=$(id).valueAsNumber;
+    return Number.isFinite(value)?Math.min(max,Math.max(min,value)):initial;
+  }
+  function clearDownload(){
+    if(state.url) URL.revokeObjectURL(state.url);
+    state.url=null;
+    $('download').removeAttribute('href');
+    $('download').hidden=true;
+  }
+  function current(){
+    if(!state.play) return state.position;
+    const p=state.play;
+    return Math.min(p.duration,p.offset+Math.max(0,state.context.currentTime-p.clock));
+  }
+  function stop(where=current()){
+    state.rev++;
+    const p=state.play;
+    state.play=null;
+    state.position=where;
+    if(!p) return;
+    cancelAnimationFrame(p.raf);
+    clearInterval(p.timer);
+    for(const src of p.sources){
+      try{src.stop();}catch{}
+      src.disconnect();
+    }
+    p.master.disconnect();
+  }
+  function update(){
+    const busy=state.loading||!!state.cancel;
+    const duration=state.plan ? state.plan.frames/state.context.sampleRate : 0;
+    for(const id of controls) $(id).disabled=busy;
+    $('repeat-field').hidden=$('mode').value!=='repeat';
+    $('play').disabled=!duration||busy||state.playPending;
+    $('play').textContent=state.play?'Пауза':'Слушать';
+    $('stop').disabled=!duration||busy;
+    $('seek').disabled=!duration||busy;
+    $('seek').max=duration;
+    $('seek').value=Math.min(current(),duration);
+    $('time').textContent=time(current())+' / '+time(duration);
+    $('export').disabled=!duration||busy;
+    $('cancel').hidden=!state.cancel;
+  }
+  function recalc(){
+    stop(0); clearDownload();
+    if(items.length){
+      const rate=state.context.sampleRate;
+      const repeat=$('mode').value==='repeat';
+      const maxFrames=Math.round(rate*(repeat?numeric('minutes',10,.25,30)*60:cap));
+      state.plan=Mixer.timeline(items.map(t=>t.buffer.length),Math.round(rate*numeric('fade',2,0,12)),maxFrames,repeat);
+    }else state.plan=null;
+    draw();
+    update();
+  }
+  function button(label,accessible,disabled,fn){
+    const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-label',accessible);b.disabled=disabled;b.addEventListener('click',fn);return b;
+  }
+  function draw(){
+    const list=$('tracks');
+    list.replaceChildren();
+    $('empty').hidden=!!items.length;
+    const busy=state.loading||!!state.cancel;
+    items.forEach((item,index)=>{
+      const row=document.createElement('li'),wrap=document.createElement('div'),label=document.createElement('div');
+      const length=document.createElement('span'), actions=document.createElement('div');
+      wrap.className='track';label.className='meta';label.textContent=item.name;
+      length.className='len';length.textContent=time(item.buffer.duration);
+      label.append(length); actions.className='actions';
+      actions.append(
+        button('↑','Выше: '+item.name,busy||index===0,()=>{[items[index-1],items[index]]=[items[index],items[index-1]];recalc();}),
+        button('↓','Ниже: '+item.name,busy||index===items.length-1,()=>{[items[index+1],items[index]]=[items[index],items[index+1]];recalc();}),
+        button('×','Убрать: '+item.name,busy,()=>{items.splice(index,1);recalc();})
+      );
+      wrap.append(label,actions);row.append(wrap);list.append(row);
+    });
+  }
+  $('files').addEventListener('change',async()=>{
+    if(state.loading||state.cancel) return;
+    const selection=Array.from($('files').files);
+    $('files').value='';
+    if(!selection.length)return;
+    state.loading=true;stop();draw();update();
+    const skipped=[];
+    let used=items.reduce((sum,t)=>sum+t.buffer.length*t.buffer.numberOfChannels*4,0);
+    try{
+      const ctx=ensureContext();
+      for(const file of selection){
+        if(items.length>=48) {skipped.push(file.name+' (не больше 48 треков)');continue;}
+        if(!file.size||file.size>fileCap){skipped.push(file.name+' (файл пустой или больше 100 МиБ)');continue;}
+        status('Читаю: '+file.name);
+        try{
+          const audio=await ctx.decodeAudioData(await file.arrayBuffer());
+          const bytes=audio.length*audio.numberOfChannels*4;
+          if(audio.duration<.5||audio.duration>cap||audio.numberOfChannels>2||used+bytes>memCap){
+            skipped.push(file.name+' (длина, число каналов или размер вне лимита)');continue;
+          }
+          items.push({name:file.name,buffer:audio}); used+=bytes;
+        }catch{skipped.push(file.name+' (не удалось прочитать в этом браузере)');}
+      }
+      status(skipped.length?'Не добавлены: '+skipped.slice(0,5).join('; ')+(skipped.length>5?'…':''):'Треков в списке: '+items.length,!!skipped.length);
+    }catch(error){status(error.message||'Нет доступа к аудио.',true);}
+    finally{state.loading=false;recalc();}
+  });
+  for (const id of ['fade','mode','minutes']) $(id).addEventListener('change',()=>{
+    if(id==='fade') $(id).value=numeric(id,2,0,12);
+    if(id==='minutes') $(id).value=numeric(id,10,.25,30);
+    recalc();
+  });
+  function gainEnvelope(param,initialTime,initialFrame,clip,rate){
+    param.setValueAtTime(Mixer.weight(clip,initialFrame),initialTime);
+    const inEnd=clip.start+clip.fadeIn;
+    if(inEnd>initialFrame)param.linearRampToValueAtTime(1,initialTime+(inEnd-initialFrame)/rate);
+    const outStart=clip.end-clip.fadeOut;
+    if(clip.fadeOut){
+      if(outStart>initialFrame)param.setValueAtTime(1,initialTime+(outStart-initialFrame)/rate);
+      param.linearRampToValueAtTime(0,initialTime+(clip.end-initialFrame)/rate);
+    }
+  }
+  function schedule(p){
+    if(state.play!==p) return;
+    const ctx=state.context, rate=ctx.sampleRate;
+    const horizon=Math.min(p.duration, p.offset+Math.max(0,ctx.currentTime-p.clock)+2);
+    while(p.next<p.plan.clips.length){
+      const c=p.plan.clips[p.next], start=c.start/rate;
+      if(start>horizon)break;
+      p.next++;
+      const from=Math.max(c.start,Math.ceil(p.offset*rate),Math.ceil((p.offset+ctx.currentTime+.012-p.clock)*rate));
+      if(from>=c.end)continue;
+      const when=p.clock+from/rate-p.offset;
+      const source=ctx.createBufferSource(), gain=ctx.createGain();
+      source.buffer=items[c.index].buffer;
+      source.connect(gain);gain.connect(p.master);
+      gainEnvelope(gain.gain,when,from,c,rate);
+      p.sources.add(source);
+      source.onended=()=>{p.sources.delete(source);source.disconnect();gain.disconnect();};
+      source.start(when,(from-c.start)/rate,(c.end-from)/rate);
+    }
+  }
+  async function play(){
+    if(!state.plan||state.play||state.playPending||state.loading||state.cancel)return;
+    const rev=state.rev;
+    state.playPending=true;update();
+    try{
+      const ctx=ensureContext();
+      await ctx.resume();
+      if(rev!==state.rev)return;
+      const duration=state.plan.frames/ctx.sampleRate;
+      if(state.position>=duration)state.position=0;
+      const offset=state.position, rate=ctx.sampleRate;
+      const master=ctx.createGain();master.connect(ctx.destination);
+      const clock=ctx.currentTime+.08, ramp=Math.min(.025,duration/2);
+      const initial=Mixer.edge(offset*rate,state.plan.frames,Math.round(ramp*rate));
+      master.gain.setValueAtTime(initial,clock);
+      if(offset<ramp)master.gain.linearRampToValueAtTime(1,clock+ramp-offset);
+      if(offset<duration-ramp)master.gain.setValueAtTime(1,clock+duration-ramp-offset);
+      master.gain.linearRampToValueAtTime(0,clock+duration-offset);
+      const p={master,clock,offset,duration,plan:state.plan,next:0,sources:new Set(),timer:0,raf:0};
+      state.play=p;schedule(p);
+      p.timer=setInterval(()=>schedule(p),140);
+      function tick(){
+        if(state.play!==p) return;
+        if(current()>=duration){stop(duration);update();return;}
+        update();p.raf=requestAnimationFrame(tick);
+      }
+      tick();
+      status('');
+    }catch(error){stop();status(error.message||'Не удалось запустить звук.',true);}
+    finally{state.playPending=false;update();}
+  }
+  $('play').addEventListener('click',()=>{if(state.play){stop();update();}else play();});
+  $('stop').addEventListener('click',()=>{stop(0);update();});
+  let resumeAfterSeek=false;
+  $('seek').addEventListener('input',()=>{
+    resumeAfterSeek=resumeAfterSeek||!!state.play;stop(Number($('seek').value));update();
+  });
+  $('seek').addEventListener('change',()=>{
+    if(resumeAfterSeek){resumeAfterSeek=false;play();}
+  });
+  $('cancel').addEventListener('click',()=>state.cancel?.abort());
+  $('export').addEventListener('click',async()=>{
+    if(!state.plan||state.cancel||state.loading)return;
+    stop();clearDownload();
+    const abort=new AbortController();state.cancel=abort;
+    const plan=state.plan, rate=state.context.sampleRate;
+    const tracks=items.map(({buffer})=>{
+      const left=buffer.getChannelData(0);
+      return {left,right:buffer.numberOfChannels===1?left:buffer.getChannelData(1)};
+    });
+    const blocks=[Mixer.wavHeader(plan.frames,rate)], render=Mixer.renderer(tracks,plan,rate);
+    $('progress').value=0;$('progress').hidden=false;
+    const totalMiB=Math.ceil(plan.frames*4/1024/1024);
+    status('Готовлю WAV: примерно '+totalMiB+' МиБ.');draw();update();
+    try{
+      const chunk=rate;
+      for(let start=0;start<plan.frames;start+=chunk){
+        if(abort.signal.aborted)throw new DOMException('Отменено','AbortError');
+        blocks.push(render(start,Math.min(chunk,plan.frames-start)));
+        $('progress').value=Math.min(1,(start+chunk)/plan.frames);
+        if((start/chunk)%4===0)await new Promise(resolve=>setTimeout(resolve,0));
+      }
+      if(abort.signal.aborted)throw new DOMException('Отменено','AbortError');
+      state.url=URL.createObjectURL(new Blob(blocks,{type:'audio/wav'}));
+      $('download').href=state.url;$('download').hidden=false;
+      status('WAV готов. Нажмите «Скачать WAV».');
+    }catch(error){status(error.name==='AbortError'?'Экспорт отменён.':'Не удалось сформировать WAV. Попробуйте уменьшить длину.',error.name!=='AbortError');}
+    finally{state.cancel=null;$('progress').hidden=true;draw();update();}
+  });
+  update();
+})();
+</script>
+</body>
+</html>
+
